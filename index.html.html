@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>STR · Módulo de Segurança — Acesso</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><text y='20' font-size='20'>🎄</text></svg>" />
+<style>
+  :root{
+    --pine:#07281c;
+    --green:#1c7a4f;
+    --green-2:#155e3d;
+    --red:#b3121c;
+    --gold:#e3bd63;
+    --gold-2:#c79a33;
+    --text:#eaf3ee;
+    --muted:rgba(234,243,238,.62);
+    --line:rgba(227,189,99,.22);
+    --card:rgba(9,34,24,.72);
+    --field:rgba(255,255,255,.06);
+    --ok:#4ade80;
+    --err:#ff6b6b;
+    --shadow:0 24px 60px rgba(0,0,0,.45);
+    font-family:"Segoe UI",Inter,system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    min-height:100%;
+    color:var(--text);
+    background:
+      radial-gradient(1200px 800px at 15% 10%, rgba(28,122,79,.35), transparent 60%),
+      radial-gradient(1000px 700px at 90% 90%, rgba(179,18,28,.22), transparent 60%),
+      linear-gradient(160deg,#04170f 0%, var(--pine) 40%, #051d13 100%);
+    overflow-x:hidden;
+  }
+  #snow{position:fixed;inset:0;z-index:0;pointer-events:none;}
+
+  .garland{
+    position:fixed;top:0;left:0;right:0;height:3px;z-index:3;
+    background:linear-gradient(90deg,var(--red),var(--gold),var(--green),var(--red),var(--gold),var(--green));
+    background-size:300% 100%;
+    animation:flow 12s linear infinite;
+    box-shadow:0 0 18px rgba(227,189,99,.5);
+  }
+  @keyframes flow{to{background-position:300% 0;}}
+
+  .split{
+    position:relative;z-index:1;
+    display:grid;grid-template-columns:1.05fr .95fr;min-height:100vh;
+  }
+
+  /* ---------- Lado da marca ---------- */
+  .brand-side{
+    position:relative;display:flex;flex-direction:column;justify-content:space-between;
+    padding:52px 56px;
+    background:linear-gradient(180deg,rgba(7,40,28,.55),rgba(7,20,14,.85));
+    border-right:1px solid var(--line);overflow:hidden;
+  }
+  .brand-side::before{
+    content:"";position:absolute;inset:0;opacity:.16;
+    background-image:radial-gradient(rgba(255,255,255,.9) 1px,transparent 1px);
+    background-size:22px 22px;
+    -webkit-mask-image:radial-gradient(circle at 30% 20%,#000,transparent 75%);
+    mask-image:radial-gradient(circle at 30% 20%,#000,transparent 75%);
+  }
+  .brand-top{position:relative;display:flex;align-items:center;gap:16px;}
+  .logo{
+    width:60px;height:60px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+    border-radius:16px;background:linear-gradient(145deg,var(--green),var(--green-2));
+    border:1px solid var(--line);
+    box-shadow:0 10px 30px rgba(0,0,0,.4), inset 0 0 0 1px rgba(227,189,99,.25);
+  }
+  .logo svg{width:34px;height:34px;}
+  .brand-name{font-size:1.5rem;font-weight:800;letter-spacing:4px;}
+  .brand-name span{color:var(--gold);}
+  .brand-sub{font-size:.72rem;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-top:2px;}
+
+  .brand-mid{position:relative;max-width:520px;}
+  .xmas-badge{
+    display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;
+    background:rgba(179,18,28,.18);border:1px solid rgba(179,18,28,.45);
+    color:#ffd9d9;font-size:.72rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;
+  }
+  .brand-mid h1{
+    font-size:2.6rem;line-height:1.12;font-weight:800;margin:22px 0 16px;
+    background:linear-gradient(120deg,#fff 20%,var(--gold) 90%);
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  }
+  .brand-mid p{color:var(--muted);font-size:1rem;line-height:1.65;max-width:460px;}
+
+  .features{list-style:none;margin-top:26px;display:flex;flex-direction:column;gap:14px;}
+  .features li{display:flex;align-items:center;gap:12px;font-size:.92rem;color:#d8e8e0;}
+  .features .tick{
+    width:26px;height:26px;flex:0 0 auto;border-radius:8px;
+    display:flex;align-items:center;justify-content:center;
+    background:rgba(28,122,79,.25);border:1px solid var(--line);
+  }
+  .features .tick svg{width:15px;height:15px;color:var(--gold);}
+
+  .brand-foot{position:relative;display:flex;align-items:center;justify-content:space-between;gap:16px;color:var(--muted);font-size:.74rem;}
+  .tree-wrap svg{width:120px;height:auto;filter:drop-shadow(0 8px 20px rgba(0,0,0,.5));}
+
+  /* ---------- Lado do formulário ---------- */
+  .form-side{display:flex;align-items:center;justify-content:center;padding:48px 32px;}
+  .card{
+    width:100%;max-width:440px;background:var(--card);border:1px solid var(--line);
+    border-radius:22px;padding:38px 34px;backdrop-filter:blur(16px);
+    box-shadow:var(--shadow);position:relative;animation:rise .5s ease both;
+  }
+  @keyframes rise{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:none;}}
+  .card::after{content:"";position:absolute;inset:0;border-radius:22px;pointer-events:none;border:1px solid rgba(227,189,99,.12);}
+  .card h2{font-size:1.35rem;font-weight:800;letter-spacing:.4px;}
+  .card .lead{color:var(--muted);font-size:.85rem;margin-top:6px;margin-bottom:26px;}
+
+  .field{margin-bottom:18px;}
+  .field label{display:block;font-size:.72rem;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);margin-bottom:8px;}
+  .input-wrap{position:relative;display:flex;align-items:center;}
+  .input-wrap .lead-icon{position:absolute;left:15px;display:flex;color:var(--muted);pointer-events:none;}
+  .input-wrap .lead-icon svg{width:17px;height:17px;}
+  input{
+    width:100%;height:52px;background:var(--field);border:1px solid rgba(255,255,255,.12);
+    border-radius:13px;color:var(--text);font-size:.92rem;padding:0 46px 0 44px;outline:none;
+    transition:border-color .2s,box-shadow .2s,background .2s;
+  }
+  #password{letter-spacing:1px;font-family:"SF Mono",Consolas,monospace;}
+  input::placeholder{color:rgba(255,255,255,.35);}
+  input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(227,189,99,.16);background:rgba(255,255,255,.09);}
+  input.invalid{border-color:var(--err);box-shadow:0 0 0 3px rgba(255,107,107,.14);}
+  .toggle-pw{
+    position:absolute;right:8px;height:38px;width:38px;border:none;background:transparent;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;color:var(--muted);border-radius:9px;
+  }
+  .toggle-pw:hover{color:var(--text);background:rgba(255,255,255,.06);}
+  .toggle-pw svg{width:18px;height:18px;}
+  .msg{display:none;align-items:center;gap:7px;font-size:.76rem;color:var(--err);margin-top:7px;}
+  .msg.show{display:flex;}
+  .msg svg{width:14px;height:14px;flex:0 0 auto;}
+
+  /* ---------- Checklist de senha ---------- */
+  .rules{
+    display:none;grid-template-columns:1fr 1fr;gap:7px 14px;
+    margin-top:12px;padding:12px 14px;border-radius:12px;
+    background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.07);
+  }
+  .rules.show{display:grid;}
+  .rule{display:flex;align-items:center;gap:8px;font-size:.72rem;color:var(--muted);transition:color .2s;}
+  .rule i{
+    width:15px;height:15px;flex:0 0 auto;border-radius:50%;
+    border:1.5px solid rgba(255,255,255,.25);
+    display:flex;align-items:center;justify-content:center;position:relative;transition:.2s;
+  }
+  .rule i::after{
+    content:"";width:6px;height:3px;border-left:2px solid #04160e;border-bottom:2px solid #04160e;
+    transform:rotate(-45deg) scale(0);transition:transform .2s;margin-top:-2px;
+  }
+  .rule.ok{color:#bff5d0;}
+  .rule.ok i{background:var(--ok);border-color:var(--ok);}
+  .rule.ok i::after{transform:rotate(-45deg) scale(1);}
+
+  .row-between{display:flex;align-items:center;justify-content:space-between;margin:-4px 0 22px;}
+  .check{display:flex;align-items:center;gap:8px;font-size:.8rem;color:var(--muted);cursor:pointer;user-select:none;}
+  .check input{width:16px;height:16px;padding:0;accent-color:var(--gold);}
+  .link{color:var(--gold);font-size:.8rem;text-decoration:none;cursor:pointer;}
+  .link:hover{text-decoration:underline;}
+
+  .btn{
+    width:100%;height:54px;border:none;cursor:pointer;border-radius:13px;
+    font-size:.85rem;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;
+    color:#04160e;background:linear-gradient(135deg,var(--gold) 0%,var(--gold-2) 100%);
+    display:flex;align-items:center;justify-content:center;gap:10px;
+    transition:transform .12s,filter .2s,box-shadow .2s;
+    box-shadow:0 14px 32px rgba(199,154,51,.28);
+  }
+  .btn:hover{filter:brightness(1.06);}
+  .btn:active{transform:scale(.985);}
+  .btn:disabled{opacity:.6;cursor:not-allowed;filter:grayscale(.2);}
+  .btn svg{width:18px;height:18px;}
+  .spinner{width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(4,22,14,.28);border-top-color:#04160e;animation:spin .7s linear infinite;display:none;}
+  .btn.loading .spinner{display:block;}
+  .btn.loading .btn-label,.btn.loading .btn-icon{display:none;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  .alert{display:none;gap:10px;align-items:flex-start;margin-bottom:20px;padding:12px 14px;border-radius:12px;font-size:.82rem;line-height:1.5;background:rgba(255,107,107,.1);border:1px solid rgba(255,107,107,.35);color:#ffc9c9;}
+  .alert.show{display:flex;}
+  .alert svg{width:16px;height:16px;flex:0 0 auto;margin-top:2px;}
+  .alert.info{background:rgba(28,122,79,.14);border-color:rgba(227,189,99,.4);color:#d8e8e0;}
+  .alert b{color:var(--gold);}
+
+  .hint{margin-top:22px;padding:12px 14px;border-radius:12px;background:rgba(28,122,79,.14);border:1px dashed var(--line);font-size:.76rem;color:var(--muted);line-height:1.55;}
+  .hint b{color:var(--gold);font-weight:700;}
+  .secure{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:20px;color:var(--muted);font-size:.72rem;}
+  .secure svg{width:14px;height:14px;color:var(--ok);}
+
+  /* ---------- View 2FA ---------- */
+  .view{display:none;}
+  .view.active{display:block;animation:rise .4s ease both;}
+  .otp-email{color:var(--gold);font-weight:700;word-break:break-all;}
+
+  .otp-wrap{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;margin:24px 0 8px;}
+  .otp-input{
+    height:60px;text-align:center;font-size:1.5rem;font-weight:800;padding:0;
+    font-family:"SF Mono",Consolas,monospace;color:var(--gold);caret-color:var(--gold);
+    background:var(--field);border:1.5px solid rgba(255,255,255,.14);border-radius:12px;
+  }
+  .otp-input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(227,189,99,.18);}
+  .otp-input.filled{border-color:rgba(227,189,99,.5);}
+  .otp-input.invalid{border-color:var(--err);}
+  .shake{animation:shake .4s;}
+  @keyframes shake{0%,100%{transform:translateX(0);}20%{transform:translateX(-7px);}40%{transform:translateX(7px);}60%{transform:translateX(-4px);}80%{transform:translateX(4px);}}
+
+  .otp-foot{display:flex;align-items:center;justify-content:space-between;margin:14px 0 22px;font-size:.8rem;}
+  .otp-foot .timer{color:var(--muted);}
+  .back-link{display:inline-flex;align-items:center;gap:7px;color:var(--muted);font-size:.8rem;cursor:pointer;margin-top:18px;justify-content:center;width:100%;}
+  .back-link:hover{color:var(--text);}
+  .back-link svg{width:14px;height:14px;}
+
+  @media (max-width:920px){
+    .split{grid-template-columns:1fr;}
+    .brand-side{padding:38px 26px 30px;border-right:none;border-bottom:1px solid var(--line);min-height:auto;}
+    .brand-mid h1{font-size:2rem;}
+    .features{display:none;}
+    .tree-wrap{display:none;}
+    .form-side{padding:30px 18px 46px;}
+  }
+  @media (max-width:420px){
+    .card{padding:28px 20px;}
+    .brand-mid h1{font-size:1.7rem;}
+    .brand-name{font-size:1.2rem;letter-spacing:3px;}
+    .rules{grid-template-columns:1fr;}
+    .otp-input{height:52px;font-size:1.25rem;}
+  }
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div class="garland"></div>
+
+<main class="split">
+  <!-- Marca -->
+  <section class="brand-side">
+    <div class="brand-top">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#e3bd63" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2l7 3v6c0 5-3.2 9.2-7 11-3.8-1.8-7-6-7-11V5l7-3z"/>
+          <path d="M12 7v8M8.5 9.2l7 3.6M15.5 9.2l-7 3.6"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-name">STR<span>.</span></div>
+        <div class="brand-sub">Transportadora · Módulo de Segurança</div>
+      </div>
+    </div>
+
+    <div class="brand-mid">
+      <span class="xmas-badge">✦ Operação Natal 2026</span>
+      <h1>Rastreio seguro para<br>cargas de alto valor.</h1>
+      <p>Central de segurança logística com autenticação corporativa, verificação em duas etapas, emissão de QR Code e código de rastreio auditável.</p>
+
+      <ul class="features">
+        <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></span> Senha forte com regras de complexidade</li>
+        <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></span> Código de acesso enviado por e-mail</li>
+        <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></span> QR Code e código de rastreio de 9 dígitos</li>
+      </ul>
+    </div>
+
+    <div class="brand-foot">
+      <span>© 2026 STR Logística · Todos os direitos reservados</span>
+      <span class="tree-wrap">
+        <svg viewBox="0 0 100 120" fill="none">
+          <path d="M50 8 L72 44 H60 L78 74 H64 L82 104 H18 L36 74 H22 L40 44 H28 Z" fill="#155e3d" stroke="#1c7a4f" stroke-width="2"/>
+          <rect x="44" y="104" width="12" height="14" rx="2" fill="#7c4a20"/>
+          <circle cx="50" cy="10" r="5" fill="#e3bd63"/>
+          <circle cx="38" cy="46" r="3.4" fill="#b3121c"/>
+          <circle cx="62" cy="52" r="3" fill="#e3bd63"/>
+          <circle cx="50" cy="78" r="3.4" fill="#b3121c"/>
+          <circle cx="30" cy="82" r="2.6" fill="#e3bd63"/>
+          <circle cx="70" cy="88" r="2.8" fill="#b3121c"/>
+        </svg>
+      </span>
+    </div>
+  </section>
+
+  <!-- Formulário -->
+  <section class="form-side">
+    <div class="card">
+
+      <!-- ============ VIEW 1 — LOGIN ============ -->
+      <div class="view active" id="viewLogin">
+        <h2>Acessar o módulo</h2>
+        <p class="lead">Informe suas credenciais corporativas. Um código de verificação será enviado ao seu e-mail.</p>
+
+        <div class="alert" id="authAlert">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v5M12 16h.01"/></svg>
+          <span id="authAlertText">Usuário ou senha inválidos.</span>
+        </div>
+
+        <form id="loginForm" novalidate autocomplete="on">
+          <div class="field">
+            <label for="email">E-mail corporativo</label>
+            <div class="input-wrap">
+              <span class="lead-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+              </span>
+              <input id="email" name="email" type="email" inputmode="email" placeholder="operador@gmail.com" autocomplete="username" />
+            </div>
+            <span class="msg" id="emailMsg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v5M12 16h.01"/></svg>Informe um e-mail válido.</span>
+          </div>
+
+          <div class="field">
+            <label for="password">Senha de acesso</label>
+            <div class="input-wrap">
+              <span class="lead-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+              </span>
+              <input id="password" name="password" type="password" maxlength="8" placeholder="Até 8 caracteres" autocomplete="new-password" />
+              <button type="button" class="toggle-pw" id="togglePw" aria-label="Mostrar senha">
+                <svg id="eyeOpen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg id="eyeOff" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.6 10.6 0 0 1 12 19c-7 0-11-7-11-7a19 19 0 0 1 5.1-5.9M9.9 4.2A10.6 10.6 0 0 1 12 4c7 0 11 7 11 7a19 19 0 0 1-2.2 3.1M1 1l22 22"/></svg>
+              </button>
+            </div>
+            <span class="msg" id="pwMsg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v5M12 16h.01"/></svg>A senha não atende aos requisitos.</span>
+
+            <div class="rules" id="pwRules">
+              <div class="rule" data-rule="len"><i></i> De 6 a 8 caracteres</div>
+              <div class="rule" data-rule="lower"><i></i> 1 letra minúscula</div>
+              <div class="rule" data-rule="upper"><i></i> 1 letra maiúscula</div>
+              <div class="rule" data-rule="special"><i></i> 1 caractere especial</div>
+              <div class="rule" data-rule="norepeat"><i></i> Sem letras/números repetidos</div>
+            </div>
+          </div>
+
+          <div class="row-between">
+            <label class="check"><input type="checkbox" id="remember" /> Manter conectado</label>
+            <a class="link" id="forgot">Esqueceu a senha?</a>
+          </div>
+
+          <button class="btn" type="submit" id="submitBtn">
+            <span class="spinner"></span>
+            <span class="btn-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>
+            </span>
+            <span class="btn-label">Receber código de acesso</span>
+          </button>
+        </form>
+
+        <div class="hint">
+          A senha deve ter <b>no máximo 8 caracteres</b>, com 1 minúscula, 1 maiúscula, 1 caractere especial e <b>sem caracteres repetidos</b> — ex.: <b>Ko#4mE7s</b>.
+        </div>
+
+        <div class="secure">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l7 3v6c0 5-3.2 9.2-7 11-3.8-1.8-7-6-7-11V5l7-3z"/><path d="M9.5 12l2 2 3.5-3.5"/></svg>
+          Conexão protegida · Verificação em duas etapas
+        </div>
+      </div>
+
+      <!-- ============ VIEW 2 — CÓDIGO 2FA ============ -->
+      <div class="view" id="viewOtp">
+        <h2>Verificação em duas etapas</h2>
+        <p class="lead">Enviamos um código de 6 dígitos para <span class="otp-email" id="otpEmail">seu e-mail</span>.</p>
+
+        <div class="alert info" id="otpNotice">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v5M12 16h.01"/></svg>
+          <span id="otpNoticeText"></span>
+        </div>
+
+        <div class="alert" id="otpAlert">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v5M12 16h.01"/></svg>
+          <span id="otpAlertText">Código incorreto. Tente novamente.</span>
+        </div>
+
+        <form id="otpForm" novalidate>
+          <div class="otp-wrap" id="otpWrap">
+            <input class="otp-input" type="text" inputmode="numeric" maxlength="1" autocomplete="one-time-code" />
+            <input class="otp-input" type="text" inputmode="numeric" maxlength="1" />
+            <input class="otp-input" type="text" inputmode="numeric" maxlength="1" />
+            <input class="otp-input" type="text" inputmode="numeric" maxlength="1" />
+            <input class="otp-input" type="text" inputmode="numeric" maxlength="1" />
+            <input class="otp-input" type="text" inputmode="numeric" maxlength="1" />
+          </div>
+
+          <div class="otp-foot">
+            <span class="timer" id="otpTimer">Reenviar código em 30s</span>
+            <a class="link" id="resendBtn" style="pointer-events:none;opacity:.5">Reenviar código</a>
+          </div>
+
+          <button class="btn" type="submit" id="verifyBtn" disabled>
+            <span class="spinner"></span>
+            <span class="btn-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>
+            </span>
+            <span class="btn-label">Verificar e acessar</span>
+          </button>
+        </form>
+
+        <a class="back-link" id="backBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+          Voltar para o login
+        </a>
+      </div>
+
+    </div>
+  </section>
+</main>
+
+<!-- ============================================================
+     EmailJS — envio REAL do código ao e-mail.
+     Para ativar: crie uma conta grátis em https://www.emailjs.com,
+     adicione um serviço Gmail, crie um template com as variáveis
+     {{to_email}}, {{to_name}}, {{code}}, {{app_name}} e cole os IDs abaixo.
+     Enquanto não estiver configurado, o app roda em MODO DEMONSTRAÇÃO.
+     ============================================================ -->
+<script>
+  window.EMAIL_CONFIG = {
+    publicKey:  "SUA_PUBLIC_KEY",
+    serviceId:  "SEU_SERVICE_ID",
+    templateId: "SEU_TEMPLATE_ID"
+  };
+</script>
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- Neve ---------- */
+  (function snow(){
+    var c = document.getElementById("snow");
+    if(!c || !c.getContext) return;
+    if(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var ctx = c.getContext("2d"), w, h, flakes = [];
+    function resize(){
+      w = c.width = window.innerWidth; h = c.height = window.innerHeight;
+      var n = Math.min(140, Math.round(w * h / 26000));
+      flakes = [];
+      for(var i=0;i<n;i++) flakes.push({ x:Math.random()*w, y:Math.random()*h, r:Math.random()*1.8+0.6, s:Math.random()*0.6+0.25, d:Math.random()*0.5-0.25 });
+    }
+    function loop(){
+      ctx.clearRect(0,0,w,h); ctx.fillStyle = "rgba(255,255,255,.72)";
+      for(var i=0;i<flakes.length;i++){
+        var f = flakes[i];
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI*2); ctx.fill();
+        f.y += f.s; f.x += f.d;
+        if(f.y > h){ f.y = -4; f.x = Math.random()*w; }
+        if(f.x > w) f.x = 0; else if(f.x < 0) f.x = w;
+      }
+      requestAnimationFrame(loop);
+    }
+    window.addEventListener("resize", resize); resize(); loop();
+  })();
+
+  /* ---------- Elementos ---------- */
+  var viewLogin = document.getElementById("viewLogin");
+  var viewOtp   = document.getElementById("viewOtp");
+  var form      = document.getElementById("loginForm");
+  var emailEl   = document.getElementById("email");
+  var passEl    = document.getElementById("password");
+  var emailMsg  = document.getElementById("emailMsg");
+  var pwMsg     = document.getElementById("pwMsg");
+  var rulesEl   = document.getElementById("pwRules");
+  var authAlert = document.getElementById("authAlert");
+  var authAlertText = document.getElementById("authAlertText");
+  var submitBtn = document.getElementById("submitBtn");
+  var togglePw  = document.getElementById("togglePw");
+  var eyeOpen   = document.getElementById("eyeOpen");
+  var eyeOff    = document.getElementById("eyeOff");
+
+  var otpForm   = document.getElementById("otpForm");
+  var otpEmail  = document.getElementById("otpEmail");
+  var otpNotice = document.getElementById("otpNotice");
+  var otpNoticeText = document.getElementById("otpNoticeText");
+  var otpAlert  = document.getElementById("otpAlert");
+  var otpAlertText = document.getElementById("otpAlertText");
+  var otpInputs = [].slice.call(document.querySelectorAll(".otp-input"));
+  var verifyBtn = document.getElementById("verifyBtn");
+  var resendBtn = document.getElementById("resendBtn");
+  var otpTimer  = document.getElementById("otpTimer");
+  var backBtn   = document.getElementById("backBtn");
+
+  var loading = false;
+  var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  var currentEmail = "";
+  var currentCode = "";
+  var resendTimer = null;
+
+  /* ---------- Regras da senha ---------- */
+  function checkPassword(p){
+    var lower = /[a-z]/.test(p);
+    var upper = /[A-Z]/.test(p);
+    var special = /[^A-Za-z0-9]/.test(p);
+    var len = p.length >= 6 && p.length <= 8;
+    var noRepeat = true, seen = {};
+    for(var i=0;i<p.length;i++){
+      var ch = p.charAt(i);
+      if(seen[ch]){ noRepeat = false; break; }
+      seen[ch] = true;
+    }
+    return {
+      len: len, lower: lower, upper: upper, special: special, norepeat: noRepeat,
+      valid: len && lower && upper && special && noRepeat
+    };
+  }
+  function renderRules(p){
+    var r = checkPassword(p);
+    [].forEach.call(rulesEl.children, function(el){
+      var key = el.getAttribute("data-rule");
+      if(r[key]) el.classList.add("ok"); else el.classList.remove("ok");
+    });
+  }
+
+  /* ---------- Mostrar/ocultar senha ---------- */
+  togglePw.addEventListener("click", function(){
+    var show = passEl.type === "password";
+    passEl.type = show ? "text" : "password";
+    eyeOpen.style.display = show ? "none" : "block";
+    eyeOff.style.display  = show ? "block" : "none";
+    passEl.focus();
+  });
+
+  /* ---------- Interações ---------- */
+  emailEl.addEventListener("input", function(){
+    emailEl.classList.remove("invalid");
+    emailMsg.classList.remove("show");
+    authAlert.classList.remove("show");
+  });
+  passEl.addEventListener("focus", function(){ rulesEl.classList.add("show"); });
+  passEl.addEventListener("input", function(){
+    passEl.classList.remove("invalid");
+    if(rulesEl.classList.contains("show")) renderRules(passEl.value);
+  });
+
+  document.getElementById("forgot").addEventListener("click", function(e){
+    e.preventDefault();
+    authAlertText.textContent = "Um link de redefinição foi enviado ao e-mail corporativo cadastrado.";
+    authAlert.classList.add("show", "info");
+  });
+
+  /* ---------- Códigos ---------- */
+  function genOtp(){ return String(Math.floor(100000 + Math.random()*900000)); }         // código de acesso (6 dígitos)
+  function genCode(){ return String(Math.floor(100000000 + Math.random()*900000000)); }   // rastreio (9 dígitos)
+
+  /* ---------- Envio de e-mail (EmailJS) ---------- */
+  function emailConfigured(){
+    var c = window.EMAIL_CONFIG || {};
+    return c.publicKey && c.serviceId && c.templateId &&
+           c.publicKey !== "SUA_PUBLIC_KEY" &&
+           c.serviceId !== "SEU_SERVICE_ID" &&
+           c.templateId !== "SEU_TEMPLATE_ID";
+  }
+  function loadEmailJS(){
+    if(window.emailjs) return Promise.resolve(true);
+    if(loadEmailJS._p) return loadEmailJS._p;
+    loadEmailJS._p = new Promise(function(resolve){
+      var s = document.createElement("script");
+      s.src = "https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js";
+      s.async = true;
+      s.onload = function(){ resolve(!!window.emailjs); };
+      s.onerror = function(){ resolve(false); };
+      document.head.appendChild(s);
+      setTimeout(function(){ resolve(!!window.emailjs); }, 9000);
+    });
+    return loadEmailJS._p;
+  }
+
+  function sendCodeEmail(email, code){
+    return new Promise(function(resolve){
+      if(!emailConfigured()){
+        console.info("[STR · DEMO] Código de verificação para " + email + ": " + code);
+        resolve({ sent:false, demo:true });
+        return;
+      }
+      loadEmailJS().then(function(ok){
+        if(!ok){ console.warn("[STR · EmailJS] SDK não foi carregado."); resolve({ sent:false, error:true }); return; }
+        try{
+          window.emailjs.send(window.EMAIL_CONFIG.serviceId, window.EMAIL_CONFIG.templateId, {
+            to_email: email,
+            to_name: email.split("@")[0],
+            code: code,
+            app_name: "STR — Módulo de Segurança",
+            year: new Date().getFullYear()
+          }, { publicKey: window.EMAIL_CONFIG.publicKey })
+          .then(function(){ resolve({ sent:true }); })
+          .catch(function(err){ console.warn("[STR · EmailJS] Falha:", err); resolve({ sent:false, error:true }); });
+        }catch(err){
+          console.warn("[STR · EmailJS] Erro:", err);
+          resolve({ sent:false, error:true });
+        }
+      });
+    });
+  }
+
+  /* ---------- Troca de telas ---------- */
+  function showView(v){
+    viewLogin.classList.toggle("active", v === "login");
+    viewOtp.classList.toggle("active",   v === "otp");
+    window.scrollTo(0,0);
+  }
+
+  /* ---------- OTP helpers ---------- */
+  function getOtp(){ return otpInputs.map(function(i){ return i.value; }).join(""); }
+  function updateVerifyState(){ verifyBtn.disabled = getOtp().length !== 6; }
+  function clearOtp(){
+    otpInputs.forEach(function(i){ i.value = ""; i.classList.remove("filled","invalid"); });
+    updateVerifyState();
+  }
+
+  otpInputs.forEach(function(inp, idx){
+    inp.addEventListener("input", function(){
+      var v = inp.value.replace(/\D/g,"");
+      inp.value = v.slice(-1);
+      inp.classList.toggle("filled", !!inp.value);
+      inp.classList.remove("invalid");
+      otpAlert.classList.remove("show");
+      if(inp.value && idx < otpInputs.length-1) otpInputs[idx+1].focus();
+      updateVerifyState();
+    });
+    inp.addEventListener("keydown", function(e){
+      if(e.key === "Backspace" && !inp.value && idx > 0){
+        otpInputs[idx-1].focus(); otpInputs[idx-1].value = "";
+        otpInputs[idx-1].classList.remove("filled");
+        e.preventDefault(); updateVerifyState();
+      } else if(e.key === "ArrowLeft" && idx > 0){ otpInputs[idx-1].focus(); }
+      else if(e.key === "ArrowRight" && idx < otpInputs.length-1){ otpInputs[idx+1].focus(); }
+    });
+    inp.addEventListener("paste", function(e){
+      e.preventDefault();
+      var clip = (e.clipboardData || window.clipboardData);
+      var txt = (clip ? clip.getData("text") : "").replace(/\D/g,"").slice(0,6);
+      if(!txt) return;
+      for(var i=0;i<otpInputs.length;i++){
+        otpInputs[i].value = txt[i] || "";
+        otpInputs[i].classList.toggle("filled", !!txt[i]);
+      }
+      otpInputs[Math.min(txt.length, otpInputs.length-1)].focus();
+      updateVerifyState();
+    });
+  });
+
+  /* ---------- Cronômetro de reenvio ---------- */
+  function startResendCooldown(seconds){
+    clearInterval(resendTimer);
+    var left = seconds;
+    resendBtn.style.pointerEvents = "none";
+    resendBtn.style.opacity = ".5";
+    otpTimer.textContent = "Reenviar código em " + left + "s";
+    resendTimer = setInterval(function(){
+      left--;
+      if(left <= 0){
+        clearInterval(resendTimer);
+        otpTimer.textContent = "Não recebeu o código?";
+        resendBtn.style.pointerEvents = "auto";
+        resendBtn.style.opacity = "1";
+      }else{
+        otpTimer.textContent = "Reenviar código em " + left + "s";
+      }
+    }, 1000);
+  }
+
+  /* ---------- Enviar código e mostrar tela 2FA ---------- */
+  var sending = false;
+  function dispatchCode(isResend){
+    if(sending) return;
+    sending = true;
+    if(isResend){ resendBtn.style.opacity = ".5"; resendBtn.style.pointerEvents = "none"; }
+
+    currentCode = genOtp();
+    emailEl && emailEl.classList.remove("invalid");
+
+    sendCodeEmail(currentEmail, currentCode).then(function(res){
+      sending = false;
+      otpEmail.textContent = currentEmail;
+      otpAlert.classList.remove("show");
+      clearOtp();
+      showView("otp");
+
+      if(res.sent){
+        otpNotice.classList.remove("show");
+      } else {
+        var motivo = res.error
+          ? "Não foi possível enviar o e-mail agora. Modo demonstração ativo."
+          : "Modo demonstração ativo.";
+        otpNotice.classList.add("show", "info");
+        otpNoticeText.innerHTML = motivo + " Seu código é <b>" + currentCode + "</b>.";
+        console.info("[STR] Código de verificação:", currentCode);
+      }
+      startResendCooldown(30);
+      setTimeout(function(){ otpInputs[0].focus(); }, 60);
+    });
+  }
+
+  /* ---------- Login ---------- */
+  form.addEventListener("submit", function(e){
+    e.preventDefault();
+    if(loading) return;
+    rulesEl.classList.add("show");
+
+    var email = emailEl.value.trim();
+    var pass  = passEl.value;
+    var pw = checkPassword(pass);
+    renderRules(pass);
+
+    var bad = false;
+    if(!EMAIL_RE.test(email)){
+      emailEl.classList.add("invalid");
+      emailMsg.classList.add("show");
+      bad = true;
+    }
+    if(!pw.valid){
+      passEl.classList.add("invalid");
+      pwMsg.classList.add("show");
+      bad = true;
+    }
+    if(bad){
+      setTimeout(function(){ (emailEl.classList.contains("invalid") ? emailEl : passEl).focus(); }, 10);
+      return;
+    }
+
+    currentEmail = email;
+    loading = true;
+    submitBtn.disabled = true;
+    submitBtn.classList.add("loading");
+
+    setTimeout(function(){
+      loading = false;
+      submitBtn.disabled = false;
+      submitBtn.classList.remove("loading");
+      dispatchCode(false);
+    }, 700);
+  });
+
+  /* ---------- Verificação 2FA ---------- */
+  otpForm.addEventListener("submit", function(e){
+    e.preventDefault();
+    if(!verifyBtn || verifyBtn.disabled) return;
+
+    if(getOtp() === currentCode){
+      verifyBtn.classList.add("loading");
+      var code = genCode();
+      var url = "painel.html?cod=" + encodeURIComponent(code) + "&email=" + encodeURIComponent(currentEmail);
+      setTimeout(function(){ window.location.href = url; }, 600);
+    }else{
+      otpAlert.classList.add("show");
+      otpAlertText.textContent = "Código incorreto. Verifique e tente novamente.";
+      otpInputs.forEach(function(i){ i.classList.add("invalid"); });
+      var wrap = document.getElementById("otpWrap");
+      wrap.classList.remove("shake"); void wrap.offsetWidth; wrap.classList.add("shake");
+      clearOtp();
+      otpInputs[0].focus();
+    }
+  });
+
+  /* ---------- Reenviar ---------- */
+  resendBtn.addEventListener("click", function(e){
+    e.preventDefault();
+    if(resendBtn.style.pointerEvents === "none") return;
+    dispatchCode(true);
+  });
+
+  /* ---------- Voltar ---------- */
+  backBtn.addEventListener("click", function(){
+    clearInterval(resendTimer);
+    clearOtp();
+    otpNotice.classList.remove("show");
+    otpAlert.classList.remove("show");
+    showView("login");
+  });
+
+  updateVerifyState();
+})();
+</script>
+</body>
+</html>
